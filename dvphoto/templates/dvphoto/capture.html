@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>DV Photo Capture</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a1a;
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            max-width: 600px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .header {
+            padding: 15px;
+            background: #2a2a2a;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .camera-container {
+            flex: 1;
+            position: relative;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        #video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        #canvas {
+            display: none;
+        }
+
+        .overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80vmin;
+            height: 80vmin;
+            max-width: 400px;
+            max-height: 400px;
+            border: 3px solid rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .overlay.valid {
+            border-color: #00ff00;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+        }
+
+        .overlay.invalid {
+            border-color: #ff0000;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
+        }
+
+        .hints {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px 20px;
+            border-radius: 10px;
+            min-width: 280px;
+            text-align: center;
+        }
+
+        .hint {
+            font-size: 14px;
+            margin: 5px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .hint::before {
+            content: '⚠️';
+            margin-right: 8px;
+        }
+
+        .hint.valid::before {
+            content: '✓';
+            color: #00ff00;
+        }
+
+        .controls {
+            padding: 20px;
+            background: #2a2a2a;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .btn-container {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+            max-width: 200px;
+        }
+
+        #captureBtn {
+            background: #007bff;
+            color: white;
+        }
+
+        #captureBtn:disabled {
+            background: #555;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        #captureBtn:not(:disabled):hover {
+            background: #0056b3;
+        }
+
+        #retakeBtn, #downloadBtn {
+            background: #28a745;
+            color: white;
+            display: none;
+        }
+
+        #retakeBtn:hover, #downloadBtn:hover {
+            background: #218838;
+        }
+
+        .status {
+            text-align: center;
+            font-size: 14px;
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+        .status.ready {
+            background: rgba(0, 255, 0, 0.2);
+            color: #00ff00;
+        }
+
+        .status.waiting {
+            background: rgba(255, 165, 0, 0.2);
+            color: #ffa500;
+        }
+
+        .status.error {
+            background: rgba(255, 0, 0, 0.2);
+            color: #ff6b6b;
+        }
+
+        .validation-result {
+            display: none;
+            padding: 15px;
+            background: #2a2a2a;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+
+        .validation-result.show {
+            display: block;
+        }
+
+        .validation-result h3 {
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+
+        .validation-result.success {
+            border: 2px solid #00ff00;
+        }
+
+        .validation-result.failure {
+            border: 2px solid #ff0000;
+        }
+
+        .error-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .error-list li {
+            padding: 5px 0;
+            color: #ff6b6b;
+        }
+
+        .metrics {
+            font-size: 12px;
+            color: #888;
+            margin-top: 10px;
+        }
+
+        #resultImage {
+            width: 100%;
+            max-width: 300px;
+            margin: 10px auto;
+            display: block;
+            border-radius: 8px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 10px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .flip-camera-btn {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            z-index: 10;
+            padding: 0;
+        }
+
+        .flip-camera-btn:hover {
+            background: rgba(0, 0, 0, 0.9);
+            border-color: rgba(255, 255, 255, 0.8);
+            transform: scale(1.1);
+        }
+
+        .flip-camera-btn:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📸 DV Photo Capture</h1>
+        </div>
+
+        <div class="camera-container">
+            <video id="video" autoplay playsinline></video>
+            <canvas id="canvas"></canvas>
+            <div class="overlay" id="overlay"></div>
+            <div class="hints" id="hints">
+                <div class="hint">Initializing camera...</div>
+            </div>
+            <button id="flipCameraBtn" class="flip-camera-btn" title="Flip Camera">🔄</button>
+        </div>
+
+        <div class="controls">
+            <div class="standard-selector" style="margin-bottom: 15px; text-align: center;">
+                <label for="standardSelect" style="font-size: 14px; margin-right: 10px;">Photo Standard:</label>
+                <select id="standardSelect" style="padding: 8px 15px; border-radius: 5px; background: #3a3a3a; color: white; border: 1px solid #555; font-size: 14px;">
+                    <option value="dv">DV Lottery</option>
+                    <option value="us_passport">US Passport</option>
+                    <option value="test_relaxed">Test (Relaxed)</option>
+                </select>
+            </div>
+
+            <div class="status waiting" id="status">
+                Position your face in the oval guide
+            </div>
+
+            <div class="btn-container">
+                <button id="captureBtn" disabled>Capture Photo</button>
+                <button id="retakeBtn">Retake</button>
+                <button id="downloadBtn">Download</button>
+            </div>
+
+            <div class="loading" id="loading">
+                Validating photo...
+            </div>
+
+            <div class="validation-result" id="validationResult">
+                <h3 id="validationTitle">Validation Result</h3>
+                <img id="resultImage" style="display: none;">
+                <ul class="error-list" id="errorList"></ul>
+                <div class="metrics" id="metrics"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MediaPipe Face Landmarker with proper FilesetResolver -->
+    <script type="module">
+        import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+        
+        // Make available globally
+        window.MediaPipeFaceLandmarker = { FaceLandmarker, FilesetResolver };
+    </script>
+    
+    <!-- Fallback: MediaPipe Face Detection (if Landmarker fails) -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4/face_detection.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3/camera_utils.js" crossorigin="anonymous"></script>
+
+    <script>
+        // Configuration constants (will be loaded from backend)
+        let currentStandard = null;
+        let standardRequirements = {
+            HEAD_RATIO_MIN: 0.50,
+            HEAD_RATIO_MAX: 0.69,
+            POSE_YAW_MAX: 10,
+            POSE_PITCH_MAX: 10,
+            MOUTH_OPEN_MAX: 0.3,
+            SMILE_MAX: 0.3,
+            EYE_OPEN_MIN: 0.5,
+            VALID_FRAMES_REQUIRED: 15,
+        };
+
+        // State
+        let validFramesCount = 0;
+        let capturedImageData = null;
+        let faceLandmarker = null;  // Upgraded to Face Landmarker
+        let faceDetection = null;   // Fallback
+        let camera = null;
+        let currentFacingMode = 'user'; // 'user' = front, 'environment' = back
+        let useFaceLandmarker = false; // Will be set based on availability
+        let lastVideoTime = -1;
+
+        // Elements
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const overlay = document.getElementById('overlay');
+        const hints = document.getElementById('hints');
+        const status = document.getElementById('status');
+        const captureBtn = document.getElementById('captureBtn');
+        const retakeBtn = document.getElementById('retakeBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const validationResult = document.getElementById('validationResult');
+        const resultImage = document.getElementById('resultImage');
+        const loading = document.getElementById('loading');
+        const flipCameraBtn = document.getElementById('flipCameraBtn');
+        const standardSelect = document.getElementById('standardSelect');
+
+        // Load standard requirements from backend
+        async function loadStandard(standardName) {
+            try {
+                const response = await fetch(`/api/dv/standards/${standardName}/`);
+                if (response.ok) {
+                    const data = await response.json();
+                    currentStandard = data;
+                    
+                    // Update requirements from standard
+                    const reqs = data.requirements || {};
+                    if (reqs.face) {
+                        standardRequirements.HEAD_RATIO_MIN = reqs.face.head_ratio_min || 0.50;
+                        standardRequirements.HEAD_RATIO_MAX = reqs.face.head_ratio_max || 0.69;
+                    }
+                    if (reqs.pose) {
+                        standardRequirements.POSE_YAW_MAX = reqs.pose.yaw_max_degrees || 10;
+                        standardRequirements.POSE_PITCH_MAX = reqs.pose.pitch_max_degrees || 10;
+                    }
+                    if (reqs.expression) {
+                        standardRequirements.MOUTH_OPEN_MAX = reqs.expression.mouth_open_max || 0.3;
+                        standardRequirements.SMILE_MAX = reqs.expression.smile_max || 0.3;
+                    }
+                    if (reqs.eyes) {
+                        standardRequirements.EYE_OPEN_MIN = reqs.eyes.both_open_min || 0.5;
+                    }
+                    
+                    console.log('Loaded standard:', standardName, standardRequirements);
+                }
+            } catch (error) {
+                console.error('Error loading standard:', error);
+            }
+        }
+
+        // Initialize Face Landmarker or fallback to Face Detection
+        async function initFaceModel() {
+            // Try Face Landmarker first
+            if (window.MediaPipeFaceLandmarker) {
+                try {
+                    console.log('Initializing Face Landmarker...');
+                    const { FaceLandmarker, FilesetResolver } = window.MediaPipeFaceLandmarker;
+                    
+                    const vision = await FilesetResolver.forVisionTasks(
+                        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+                    );
+                    
+                    faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+                        baseOptions: {
+                            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+                            delegate: "GPU"
+                        },
+                        outputFaceBlendshapes: true,
+                        outputFacialTransformationMatrixes: true,
+                        runningMode: "VIDEO",
+                        numFaces: 2
+                    });
+                    
+                    useFaceLandmarker = true;
+                    console.log('✓ Face Landmarker initialized (468 landmarks + blendshapes)');
+                    return true;
+                    
+                } catch (error) {
+                    console.warn('Face Landmarker failed, falling back to Face Detection:', error);
+                }
+            }
+            
+            // Fallback to Face Detection
+            if (!faceDetection) {
+                console.log('Initializing Face Detection (fallback)...');
+                faceDetection = new FaceDetection({
+                    locateFile: (file) => {
+                        return `https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4/${file}`;
+                    }
+                });
+                
+                faceDetection.setOptions({
+                    model: 'short',
+                    minDetectionConfidence: 0.5
+                });
+                
+                faceDetection.onResults(onFaceDetectionResults);
+                useFaceLandmarker = false;
+                console.log('✓ Face Detection initialized (bounding boxes only)');
+            }
+            
+            return true;
+        }
+
+        // Initialize camera
+        async function initCamera(facingMode = currentFacingMode) {
+            try {
+                // Stop existing camera if running
+                if (camera) {
+                    camera.stop();
+                }
+                
+                // Stop video tracks
+                if (video.srcObject) {
+                    video.srcObject.getTracks().forEach(track => track.stop());
+                }
+                
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: facingMode,
+                        width: { ideal: 1920 },
+                        height: { ideal: 1920 }
+                    }
+                });
+                
+                video.srcObject = stream;
+                currentFacingMode = facingMode;
+                
+                // Initialize face detection model
+                await initFaceModel();
+                
+                // Start processing
+                if (useFaceLandmarker) {
+                    // Use Face Landmarker with manual frame processing
+                    video.addEventListener('loadeddata', processVideoFrame);
+                } else {
+                    // Use Face Detection with Camera helper
+                    camera = new Camera(video, {
+                        onFrame: async () => {
+                            await faceDetection.send({ image: video });
+                        },
+                        width: 1280,
+                        height: 1280
+                    });
+                    
+                    camera.start();
+                }
+                
+            } catch (error) {
+                showHints(['❌ Camera access denied or unavailable']);
+                console.error('Camera error:', error);
+            }
+        }
+        
+        // Process video frames for Face Landmarker
+        async function processVideoFrame() {
+            if (!faceLandmarker || capturedImageData) return;
+            
+            const now = performance.now();
+            if (video.currentTime !== lastVideoTime) {
+                lastVideoTime = video.currentTime;
+                
+                // Detect faces
+                const results = faceLandmarker.detectForVideo(video, now);
+                onFaceLandmarkerResults(results);
+            }
+            
+            // Continue loop
+            requestAnimationFrame(processVideoFrame);
+        }
+
+        // Process Face Landmarker results (468 landmarks + blendshapes)
+        function onFaceLandmarkerResults(results) {
+            const checks = performLiveChecksLandmarker(results);
+            
+            updateUI(checks);
+            
+            if (checks.allValid && !capturedImageData) {
+                validFramesCount++;
+                if (validFramesCount >= standardRequirements.VALID_FRAMES_REQUIRED) {
+                    enableCapture();
+                }
+            } else {
+                validFramesCount = 0;
+                disableCapture();
+            }
+        }
+        
+        // Process face detection results (fallback)
+        function onFaceDetectionResults(results) {
+            const detections = results.detections;
+            const checks = performLiveChecks(detections);
+            
+            updateUI(checks);
+            
+            if (checks.allValid && !capturedImageData) {
+                validFramesCount++;
+                if (validFramesCount >= standardRequirements.VALID_FRAMES_REQUIRED) {
+                    enableCapture();
+                }
+            } else {
+                validFramesCount = 0;
+                disableCapture();
+            }
+        }
+        
+        // Live checks with Face Landmarker (advanced)
+        function performLiveChecksLandmarker(results) {
+            const checks = {
+                hasFace: false,
+                faceCentered: false,
+                headSizeOk: false,
+                poseOk: false,
+                eyesOpen: false,
+                expressionOk: false,
+                backgroundOk: false,
+                allValid: false,
+                hints: []
+            };
+
+            if (!results.faceLandmarks || results.faceLandmarks.length === 0) {
+                checks.hints.push('No face detected');
+                return checks;
+            }
+            
+            if (results.faceLandmarks.length > 1) {
+                checks.hints.push('Multiple faces detected');
+                return checks;
+            }
+
+            checks.hasFace = true;
+            const landmarks = results.faceLandmarks[0];
+            const blendshapes = results.faceBlendshapes && results.faceBlendshapes[0] 
+                ? results.faceBlendshapes[0].categories 
+                : [];
+
+            // Calculate face bounding box
+            let minX = 1, maxX = 0, minY = 1, maxY = 0;
+            landmarks.forEach(point => {
+                minX = Math.min(minX, point.x);
+                maxX = Math.max(maxX, point.x);
+                minY = Math.min(minY, point.y);
+                maxY = Math.max(maxY, point.y);
+            });
+            
+            const faceCenterX = (minX + maxX) / 2;
+            const faceCenterY = (minY + maxY) / 2;
+            const faceHeight = maxY - minY;
+
+            // Check centering
+            if (Math.abs(faceCenterX - 0.5) > 0.15) {
+                checks.hints.push(faceCenterX < 0.5 ? 'Move right' : 'Move left');
+            } else {
+                checks.faceCentered = true;
+            }
+
+            // Check head size
+            if (faceHeight < standardRequirements.HEAD_RATIO_MIN - 0.05) {
+                checks.hints.push('Move closer');
+            } else if (faceHeight > standardRequirements.HEAD_RATIO_MAX + 0.05) {
+                checks.hints.push('Move farther');
+            } else {
+                checks.headSizeOk = true;
+            }
+
+            // Check pose using landmarks
+            const pose = estimatePoseFromLandmarks(landmarks);
+            if (Math.abs(pose.yaw) > standardRequirements.POSE_YAW_MAX) {
+                checks.hints.push(pose.yaw > 0 ? 'Turn head left' : 'Turn head right');
+            } else if (Math.abs(pose.pitch) > standardRequirements.POSE_PITCH_MAX) {
+                checks.hints.push(pose.pitch > 0 ? 'Look down' : 'Look up');
+            } else {
+                checks.poseOk = true;
+            }
+
+            // Check eyes using blendshapes
+            let eyeOpenness = 1.0;
+            blendshapes.forEach(shape => {
+                if (shape.categoryName === 'eyeBlinkLeft' || shape.categoryName === 'eyeBlinkRight') {
+                    eyeOpenness = Math.min(eyeOpenness, 1 - shape.score);
+                }
+            });
+            
+            if (eyeOpenness < standardRequirements.EYE_OPEN_MIN) {
+                checks.hints.push('Open your eyes');
+            } else {
+                checks.eyesOpen = true;
+            }
+
+            // Check expression using blendshapes
+            let mouthOpen = 0, smile = 0;
+            blendshapes.forEach(shape => {
+                if (shape.categoryName === 'jawOpen') mouthOpen = shape.score;
+                if (shape.categoryName === 'mouthSmileLeft' || shape.categoryName === 'mouthSmileRight') {
+                    smile = Math.max(smile, shape.score);
+                }
+            });
+
+            if (mouthOpen > standardRequirements.MOUTH_OPEN_MAX) {
+                checks.hints.push('Close your mouth');
+            } else if (smile > standardRequirements.SMILE_MAX) {
+                checks.hints.push('Neutral expression');
+            } else {
+                checks.expressionOk = true;
+            }
+
+            // Background check
+            checks.backgroundOk = checkBackground();
+            if (!checks.backgroundOk) {
+                checks.hints.push('Background too busy');
+            }
+
+            // All checks passed?
+            if (checks.hints.length === 0) {
+                checks.allValid = true;
+                checks.hints.push('✓ Hold still...');
+            }
+
+            return checks;
+        }
+        
+        // Estimate pose from landmarks
+        function estimatePoseFromLandmarks(landmarks) {
+            // Use key facial landmarks
+            const noseTip = landmarks[1];
+            const leftEye = landmarks[33];
+            const rightEye = landmarks[263];
+            
+            // Yaw from eye position relative to nose
+            const eyeCenterX = (leftEye.x + rightEye.x) / 2;
+            const yaw = (eyeCenterX - noseTip.x) * 90;
+            
+            // Pitch from vertical position
+            const eyeCenterY = (leftEye.y + rightEye.y) / 2;
+            const pitch = (noseTip.y - eyeCenterY - 0.1) * 60;
+            
+            // Roll from eye alignment
+            const eyeAngle = Math.atan2(rightEye.y - leftEye.y, rightEye.x - leftEye.x);
+            const roll = eyeAngle * (180 / Math.PI);
+            
+            return { yaw, pitch, roll };
+        }
+
+        // Perform live validation checks (using Face Detection API)
+        function performLiveChecks(detections) {
+            const checks = {
+                hasFace: false,
+                faceCentered: false,
+                headSizeOk: false,
+                poseOk: false,
+                backgroundOk: false,
+                allValid: false,
+                hints: []
+            };
+
+            // Check for exactly one face
+            if (detections.length === 0) {
+                checks.hints.push('No face detected');
+                return checks;
+            }
+            
+            if (detections.length > 1) {
+                checks.hints.push('Multiple faces detected');
+                return checks;
+            }
+
+            checks.hasFace = true;
+            const detection = detections[0];
+            const bbox = detection.boundingBox;
+
+            // Check if face is centered
+            const faceCenterX = bbox.xCenter;
+            const faceCenterY = bbox.yCenter;
+            const centerThreshold = 0.15;
+
+            if (Math.abs(faceCenterX - 0.5) > centerThreshold) {
+                checks.hints.push(faceCenterX < 0.5 ? 'Move right' : 'Move left');
+            } else {
+                checks.faceCentered = true;
+            }
+
+            // Check head size ratio against selected standard
+            const headRatio = bbox.height;
+            
+            if (headRatio < standardRequirements.HEAD_RATIO_MIN - 0.05) {
+                checks.hints.push('Move closer');
+            } else if (headRatio > standardRequirements.HEAD_RATIO_MAX + 0.05) {
+                checks.hints.push('Move farther');
+            } else {
+                checks.headSizeOk = true;
+            }
+
+            // Simple pose check based on face position
+            // More advanced pose detection requires landmarks
+            checks.poseOk = true; // Assume OK with Face Detection API
+
+            // Background check
+            checks.backgroundOk = checkBackground();
+            if (!checks.backgroundOk) {
+                checks.hints.push('Background too busy');
+            }
+
+            // All checks passed?
+            if (checks.hints.length === 0) {
+                checks.allValid = true;
+                checks.hints.push('✓ Hold still...');
+            }
+
+            return checks;
+        }
+
+        // Check background plainness (simplified)
+        function checkBackground() {
+            // Sample corners of video
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = video.videoWidth;
+            tempCanvas.height = video.videoHeight;
+            const ctx = tempCanvas.getContext('2d');
+            ctx.drawImage(video, 0, 0);
+
+            const cornerSize = Math.floor(tempCanvas.width * 0.1);
+            const corners = [
+                ctx.getImageData(0, 0, cornerSize, cornerSize),
+                ctx.getImageData(tempCanvas.width - cornerSize, 0, cornerSize, cornerSize),
+                ctx.getImageData(0, tempCanvas.height - cornerSize, cornerSize, cornerSize),
+                ctx.getImageData(tempCanvas.width - cornerSize, tempCanvas.height - cornerSize, cornerSize, cornerSize)
+            ];
+
+            // Check if corners are relatively uniform (light colored)
+            let totalBrightness = 0;
+            let totalVariance = 0;
+            let pixelCount = 0;
+
+            corners.forEach(imageData => {
+                const data = imageData.data;
+                let sum = 0;
+                for (let i = 0; i < data.length; i += 4) {
+                    const brightness = (data[i] + data[i + 1] + data[i + 2]) / 3;
+                    sum += brightness;
+                    pixelCount++;
+                }
+                totalBrightness += sum;
+            });
+
+            const avgBrightness = totalBrightness / pixelCount;
+            
+            // Simple heuristic: background should be bright (white/light)
+            return avgBrightness > 200; // Out of 255
+        }
+
+        // Update UI based on checks
+        function updateUI(checks) {
+            // Update overlay
+            overlay.className = 'overlay';
+            if (checks.allValid) {
+                overlay.classList.add('valid');
+            } else if (checks.hasFace) {
+                overlay.classList.add('invalid');
+            }
+
+            // Update hints
+            showHints(checks.hints);
+
+            // Update status
+            if (checks.allValid) {
+                status.className = 'status ready';
+                status.textContent = `Ready to capture (${validFramesCount}/${CONFIG.VALID_FRAMES_REQUIRED})`;
+            } else {
+                status.className = 'status waiting';
+                status.textContent = 'Align your face in the guide';
+            }
+        }
+
+        function showHints(hintTexts) {
+            hints.innerHTML = hintTexts.map(text => {
+                const isValid = text.startsWith('✓');
+                return `<div class="hint ${isValid ? 'valid' : ''}">${text}</div>`;
+            }).join('');
+        }
+
+        function enableCapture() {
+            captureBtn.disabled = false;
+        }
+
+        function disableCapture() {
+            captureBtn.disabled = true;
+        }
+
+        // Capture photo
+        captureBtn.addEventListener('click', async () => {
+            // Stop camera
+            if (camera) {
+                camera.stop();
+            }
+
+            // Capture frame to canvas
+            canvas.width = 600;
+            canvas.height = 600;
+            const ctx = canvas.getContext('2d');
+
+            // Calculate crop to square
+            const videoWidth = video.videoWidth;
+            const videoHeight = video.videoHeight;
+            const minDim = Math.min(videoWidth, videoHeight);
+            const sx = (videoWidth - minDim) / 2;
+            const sy = (videoHeight - minDim) / 2;
+
+            ctx.drawImage(video, sx, sy, minDim, minDim, 0, 0, 600, 600);
+
+            // Convert to blob
+            canvas.toBlob(async (blob) => {
+                capturedImageData = blob;
+                
+                // Hide video, show canvas
+                video.style.display = 'none';
+                canvas.style.display = 'block';
+                overlay.style.display = 'none';
+                hints.style.display = 'none';
+                flipCameraBtn.style.display = 'none'; // Hide flip button
+
+                // Show loading
+                loading.classList.add('show');
+
+                // Validate with backend
+                await validatePhoto(blob);
+
+                // Show retake/download buttons
+                captureBtn.style.display = 'none';
+                retakeBtn.style.display = 'block';
+                
+            }, 'image/jpeg', 0.95);
+        });
+
+        // Validate photo with backend
+        async function validatePhoto(blob) {
+            const formData = new FormData();
+            formData.append('photo', blob, 'photo.jpg');
+            
+            // Add selected standard
+            const selectedStandard = standardSelect.value;
+            formData.append('standard', selectedStandard);
+
+            try {
+                const response = await fetch('/api/dv/validate/', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                displayValidationResult(result);
+                
+                // Auto-collect tuning data for failures
+                if (!result.ok && result.errors && result.errors.length > 0) {
+                    collectTuningData(selectedStandard, result);
+                }
+
+            } catch (error) {
+                console.error('Validation error:', error);
+                displayValidationResult({
+                    ok: false,
+                    errors: ['Network error: Could not validate photo'],
+                    metrics: {}
+                });
+            } finally {
+                loading.classList.remove('show');
+            }
+        }
+        
+        // Collect tuning data for threshold optimization
+        async function collectTuningData(standard, validationResult) {
+            try {
+                await fetch('/api/dv/tuning/feedback/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        standard: standard,
+                        type: 'failure',
+                        validation_result: {
+                            ok: validationResult.ok,
+                            errors: validationResult.errors,
+                            warnings: validationResult.warnings || []
+                        },
+                        features: validationResult.metrics || {},
+                        comment: 'Auto-collected validation failure'
+                    })
+                });
+                console.log('Tuning data collected for threshold optimization');
+            } catch (error) {
+                // Silently fail - tuning is optional
+                console.log('Could not collect tuning data:', error);
+            }
+        }
+
+        // Display validation result
+        function displayValidationResult(result) {
+            validationResult.classList.add('show');
+            
+            if (result.ok) {
+                validationResult.classList.add('success');
+                validationResult.classList.remove('failure');
+                document.getElementById('validationTitle').textContent = '✓ Photo is valid!';
+                document.getElementById('errorList').innerHTML = '<li style="color: #00ff00;">All checks passed!</li>';
+                downloadBtn.style.display = 'block';
+                
+                // Show captured image
+                resultImage.src = canvas.toDataURL('image/jpeg');
+                resultImage.style.display = 'block';
+                
+            } else {
+                validationResult.classList.add('failure');
+                validationResult.classList.remove('success');
+                document.getElementById('validationTitle').textContent = '❌ Photo validation failed';
+                
+                const errorList = document.getElementById('errorList');
+                errorList.innerHTML = result.errors.map(err => `<li>${err}</li>`).join('');
+            }
+
+            // Display metrics
+            const metricsDiv = document.getElementById('metrics');
+            metricsDiv.innerHTML = '<strong>Metrics:</strong> ' + JSON.stringify(result.metrics, null, 2);
+        }
+
+        // Retake photo
+        retakeBtn.addEventListener('click', () => {
+            // Reset UI
+            video.style.display = 'block';
+            canvas.style.display = 'none';
+            overlay.style.display = 'block';
+            hints.style.display = 'block';
+            flipCameraBtn.style.display = 'flex'; // Show flip button
+            
+            captureBtn.style.display = 'block';
+            retakeBtn.style.display = 'none';
+            downloadBtn.style.display = 'none';
+            
+            validationResult.classList.remove('show');
+            resultImage.style.display = 'none';
+            
+            capturedImageData = null;
+            validFramesCount = 0;
+            
+            // Restart camera
+            if (camera) {
+                camera.start();
+            }
+        });
+
+        // Download photo
+        downloadBtn.addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.download = 'dv-photo.jpg';
+            link.href = canvas.toDataURL('image/jpeg');
+            link.click();
+        });
+
+        // Flip camera
+        flipCameraBtn.addEventListener('click', async () => {
+            // Toggle between front and back camera
+            const newFacingMode = currentFacingMode === 'user' ? 'environment' : 'user';
+            
+            // Show loading state
+            flipCameraBtn.textContent = '⏳';
+            flipCameraBtn.disabled = true;
+            
+            try {
+                // Reinitialize camera with new facing mode
+                await initCamera(newFacingMode);
+                
+                // Reset validation state
+                validFramesCount = 0;
+                disableCapture();
+                
+                // Update button
+                flipCameraBtn.textContent = '🔄';
+                flipCameraBtn.disabled = false;
+                
+            } catch (error) {
+                console.error('Error flipping camera:', error);
+                showHints(['❌ Could not switch camera']);
+                flipCameraBtn.textContent = '🔄';
+                flipCameraBtn.disabled = false;
+            }
+        });
+
+        // Standard selector change
+        standardSelect.addEventListener('change', async () => {
+            const selectedStandard = standardSelect.value;
+            await loadStandard(selectedStandard);
+            
+            // Reset validation state
+            validFramesCount = 0;
+            disableCapture();
+            
+            showHints([`Switched to ${currentStandard?.name || selectedStandard}`]);
+            setTimeout(() => {
+                if (!capturedImageData) {
+                    showHints(['Position your face in the oval guide']);
+                }
+            }, 2000);
+        });
+
+        // Initialize on load
+        window.addEventListener('load', async () => {
+            // Load default standard
+            await loadStandard(standardSelect.value);
+            
+            // Initialize camera
+            await initCamera();
+        });
+    </script>
+</body>
+</html>
+

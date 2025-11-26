@@ -1,0 +1,61 @@
+name: "Canada Passport"
+description: "Photo requirements for Canadian passport applications"
+version: "1.0"
+
+requirements:
+  # Image format and size (50mm x 70mm)
+  format: "JPEG"
+  dimensions:
+    width: 827   # 70mm at 300 DPI
+    height: 590  # 50mm at 300 DPI
+    square: false
+    tolerance_px: 10
+  file_size_kb_max: 500
+  
+  # Face detection (31-36mm in 50mm photo = 62-72%)
+  face:
+    count: 1
+    head_ratio_min: 0.62
+    head_ratio_max: 0.72
+    centered_threshold: 0.10
+  
+  # Pose requirements
+  pose:
+    yaw_max_degrees: 7
+    pitch_max_degrees: 7
+    roll_max_degrees: 7
+  
+  # Expression (neutral)
+  expression:
+    mouth_open_max: 0.2
+    smile_max: 0.2
+    neutral_min: 0.7
+  
+  # Eyes
+  eyes:
+    both_open_min: 0.6
+  
+  # Accessories
+  accessories:
+    glasses: "forbidden"  # Canada banned glasses in 2016
+    sunglasses: "forbidden"
+    hat: "forbidden_unless_religious"
+    mask: "forbidden"
+  
+  # Background (plain white or light colored)
+  background:
+    plainness_max: 400
+    color: "white"
+  
+  # Image quality
+  blur:
+    score_min: 100
+  
+  # Canadian-specific rules
+  special:
+    no_filters: true
+    no_shadows: true
+    no_red_eye: true
+    glasses_forbidden: true  # Explicitly banned since 2016
+    recent_photo_months: 6
+

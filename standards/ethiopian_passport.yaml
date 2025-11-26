@@ -1,0 +1,59 @@
+name: "Ethiopian Passport"
+description: "Photo requirements for Ethiopian passport applications"
+version: "1.0"
+
+requirements:
+  # Image format and size (ICAO standard)
+  format: "JPEG"
+  dimensions:
+    width: 413   # 35mm at 300 DPI
+    height: 531  # 45mm at 300 DPI (ICAO standard)
+    square: false
+    tolerance_px: 15
+  file_size_kb_max: 300
+  
+  # Face detection
+  face:
+    count: 1
+    head_ratio_min: 0.60
+    head_ratio_max: 0.75
+    centered_threshold: 0.15
+  
+  # Pose requirements (moderate)
+  pose:
+    yaw_max_degrees: 10
+    pitch_max_degrees: 10
+    roll_max_degrees: 10
+  
+  # Expression
+  expression:
+    mouth_open_max: 0.3
+    smile_max: 0.3
+    neutral_min: 0.6
+  
+  # Eyes
+  eyes:
+    both_open_min: 0.5
+  
+  # Accessories (follows ICAO guidelines)
+  accessories:
+    glasses: "allowed"
+    sunglasses: "forbidden"
+    hat: "forbidden_unless_religious"
+    mask: "forbidden"
+  
+  # Background
+  background:
+    plainness_max: 500
+    color: "light"
+  
+  # Image quality
+  blur:
+    score_min: 80
+  
+  # Ethiopian-specific
+  special:
+    color_photo_required: true
+    white_background_preferred: true
+    recent_photo_months: 6
+

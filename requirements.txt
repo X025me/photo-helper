@@ -1,0 +1,10 @@
+Django==5.2.8
+djangorestframework==3.16.1
+Pillow==12.0.0
+opencv-python==4.12.0.88
+numpy==2.2.6
+django-cors-headers==4.9.0
+qrcode==8.2
+PyYAML==6.0.1
+# mediapipe - Not available for Python 3.14+, using OpenCV + dlib fallback
+

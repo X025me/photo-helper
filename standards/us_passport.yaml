@@ -1,0 +1,54 @@
+name: "US Passport"
+description: "Photo requirements for US Passport application"
+code: "us_passport"
+
+requirements:
+  format: "JPEG"
+  
+  dimensions:
+    width: 600
+    height: 600
+    square: true
+  
+  file_size_kb_max: 240
+  
+  face:
+    count: 1
+    head_ratio_min: 0.50
+    head_ratio_max: 0.69
+  
+  pose:
+    yaw_max_degrees: 5
+    pitch_max_degrees: 5
+    roll_max_degrees: 5
+  
+  expression:
+    mouth_open_max: 0.2
+    smile_max: 0.2
+  
+  eyes:
+    both_open_min: 0.6
+  
+  accessories:
+    glasses: "forbidden"
+    sunglasses: "forbidden"
+    hat: "forbidden"
+    mask: "forbidden"
+  
+  background:
+    plainness_max: 400
+    color: "white or off-white"
+  
+  blur:
+    score_min: 100
+
+notes:
+  - "Photo must be taken within the last 6 months"
+  - "Photo must show full face, front view, eyes open"
+  - "Neutral facial expression (natural smile okay but no teeth showing)"
+  - "Religious headwear is permitted only if worn daily for religious reasons"
+  - "Glasses are no longer permitted in passport photos as of 2016"
+  - "Background must be plain white or off-white with no shadows"
+  - "Photo must be in sharp focus"
+  - "No uniforms except religious clothing worn daily"
+

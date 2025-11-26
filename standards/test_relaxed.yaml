@@ -1,0 +1,47 @@
+name: "Test Relaxed"
+description: "Relaxed requirements for testing purposes"
+code: "test_relaxed"
+
+requirements:
+  format: "JPEG"
+  
+  dimensions:
+    width: 600
+    height: 600
+    square: true
+  
+  file_size_kb_max: 500
+  
+  face:
+    count: 1
+    head_ratio_min: 0.30
+    head_ratio_max: 0.85
+  
+  pose:
+    yaw_max_degrees: 30
+    pitch_max_degrees: 20
+    roll_max_degrees: 15
+  
+  expression:
+    mouth_open_max: 0.7
+    smile_max: 0.8
+  
+  eyes:
+    both_open_min: 0.2
+  
+  accessories:
+    glasses: "allowed"
+    sunglasses: "allowed"
+    hat: "allowed"
+    mask: "allowed"
+  
+  background:
+    plainness_max: 1000
+  
+  blur:
+    score_min: 30
+
+notes:
+  - "This is a relaxed standard for testing"
+  - "Most photos should pass these requirements"
+

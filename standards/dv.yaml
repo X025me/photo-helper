@@ -1,0 +1,53 @@
+name: "US Diversity Visa (DV)"
+description: "Photo requirements for US Diversity Visa Lottery application"
+code: "dv"
+
+requirements:
+  format: "JPEG"
+  
+  dimensions:
+    width: 600
+    height: 600
+    square: true
+  
+  file_size_kb_max: 240
+  
+  face:
+    count: 1
+    head_ratio_min: 0.50
+    head_ratio_max: 0.69
+  
+  pose:
+    yaw_max_degrees: 10
+    pitch_max_degrees: 10
+    roll_max_degrees: 10
+  
+  expression:
+    mouth_open_max: 0.3
+    smile_max: 0.3
+  
+  eyes:
+    both_open_min: 0.5
+  
+  accessories:
+    glasses: "allowed"
+    sunglasses: "forbidden"
+    hat: "forbidden"
+    mask: "forbidden"
+  
+  background:
+    plainness_max: 500
+    color: "white or off-white"
+  
+  blur:
+    score_min: 80
+
+notes:
+  - "Photo must be taken within the last 6 months"
+  - "Photo must show full face, front view"
+  - "Neutral facial expression with both eyes open"
+  - "Religious headwear is permitted if it doesn't obscure facial features"
+  - "Prescription glasses are allowed if eyes are clearly visible"
+  - "Background must be plain white or off-white"
+  - "Photo must be in focus with no shadows on face"
+

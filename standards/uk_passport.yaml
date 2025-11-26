@@ -1,0 +1,61 @@
+name: "UK Passport"
+description: "Photo requirements for UK passport applications"
+version: "1.0"
+
+requirements:
+  # Image format and size (45mm x 35mm at 300 DPI)
+  format: "JPEG"
+  dimensions:
+    width: 413   # 35mm at 300 DPI
+    height: 531  # 45mm at 300 DPI
+    square: false
+    tolerance_px: 10
+  file_size_kb_max: 1024  # 1MB max for digital
+  
+  # Face detection (head 29-34mm in 45mm photo = ~65-75%)
+  face:
+    count: 1
+    head_ratio_min: 0.64
+    head_ratio_max: 0.76
+    centered_threshold: 0.12
+  
+  # Pose requirements
+  pose:
+    yaw_max_degrees: 8
+    pitch_max_degrees: 8
+    roll_max_degrees: 8
+  
+  # Expression
+  expression:
+    mouth_open_max: 0.25  # Mouth closed
+    smile_max: 0.25       # Neutral expression
+    neutral_min: 0.65
+  
+  # Eyes (both clearly visible)
+  eyes:
+    both_open_min: 0.55
+  
+  # Accessories
+  accessories:
+    glasses: "allowed_if_necessary"  # Medical/religious only
+    sunglasses: "forbidden"
+    hat: "forbidden_unless_religious"
+    mask: "forbidden"
+  
+  # Background (plain cream or light grey)
+  background:
+    plainness_max: 450
+    color: "light"
+  
+  # Image quality
+  blur:
+    score_min: 90
+  
+  # UK-specific rules
+  special:
+    no_red_eye: true
+    no_shadows: true
+    face_no_hair_covering: true
+    eyes_open_and_visible: true
+    natural_skin_tone: true  # No filters
+
